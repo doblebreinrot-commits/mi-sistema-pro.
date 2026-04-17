@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Mastery - Dawensky</title>
+    <style>
+        :root {
+            --primary: #00ff88;
+            --accent: #00d4ff;
+            --bg: #0d0d0d;
+            --card: #1a1a1a;
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            align-items: center;
+        }
+
+        /* DISEÑO VISUAL ATRACTIVO */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+
+        .hidden { display: none !important; }
+
+        /* LOGIN */
+        #auth-section { margin-top: 100px; width: 350px; text-align: center; }
+        input {
+            width: 100%; padding: 12px; margin: 10px 0;
+            background: #252525; border: none; color: white; border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        .btn-glow {
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            border: none; color: black; font-weight: bold;
+            padding: 12px 25px; border-radius: 8px; cursor: pointer;
+            transition: 0.3s; width: 100%; margin-top: 10px;
+        }
+        .btn-glow:hover { transform: scale(1.02); box-shadow: 0 0 20px var(--primary); }
+
+        /* NIVELES */
+        .niveles-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 20px; }
+        .nivel-box {
+            padding: 25px; border-radius: 15px; text-align: center;
+            font-weight: bold; transition: 0.3s; border: 2px solid transparent;
+        }
+        .locked { background: #222; color: #555; cursor: not-allowed; }
+        .unlocked { background: var(--card); border-color: var(--primary); cursor: pointer; }
+        .unlocked:hover { background: #252525; transform: translateY(-5px); }
+
+        /* BARRA XP */
+        .progress-wrapper { width: 100%; max-width: 500px; margin: 20px 0; }
+        .progress-bar { height: 12px; background: #333; border-radius: 10px; overflow: hidden; }
+        #xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: 0.5s; }
+
+        /* SISTEMA DRAG & DROP */
+        .drop-zone {
+            height: 60px; border: 2px dashed var(--accent);
+            margin: 20px 0; border-radius: 10px; display: flex;
+            align-items: center; justify-content: center; font-size: 1.2rem;
+        }
+        .options-container { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .drag-item {
+            background: var(--accent); color: black; padding: 10px 20px;
+            border-radius: 8px; cursor: grab; font-weight: bold;
+        }
+
+        /* FOOTER / DERECHOS */
+        footer {
+            margin-top: auto; padding: 20px; font-size: 0.75rem; color: #666; text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="auth-section" class="glass">
+        <h1>Bienvenido</h1>
+        <p>Por favor, inicia sesión</p>
+        <input type="email" id="email" placeholder="estudiante@estudiante.edu.do">
+        <input type="password" id="pass" placeholder="Password (12345)">
+        <button class="btn-glow" onclick="login()">INGRESAR AL SISTEMA</button>
+    </div>
+
+    <div id="main-app" class="hidden" style="width: 90%; max-width: 600px; padding: 20px;">
+        <h2 id="welcome-msg"></h2>
+        
+        <div class="progress-wrapper">
+            <p>Mastery Progress: <span id="xp-text">0</span>%</p>
+            <div class="progress-bar"><div id="xp-fill"></div></div>
+        </div>
+
+        <div id="level-grid" class="niveles-container">
+            </div>
+
+        <div id="exercise-zone" class="hidden glass" style="margin-top:20px;">
+            <p id="instruction" style="font-size: 1.1rem;"></p>
+            <div class="drop-zone" id="drop-target" ondrop="drop(event)" ondragover="allowDrop(event)">
+                Arrastra la respuesta aquí
+            </div>
+            <div class="options-container" id="options-box"></div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Este sitio ha sido programado por <strong>Dawensky</strong></p>
+        <p>&copy; 2026 Dawenskyfrancois - Todos los derechos reservados</p>
+    </footer>
+
+    <script>
+        let currentUser = "";
+        let unlockedLevel = 1;
+        let xp = 0;
+        let currentIdx = 0;
+
+        const data = {
+            1: [
+                { q: "Traduce: 'Buenos días'", c: "Good morning", o: ["Good morning", "Hello", "Night"] },
+                { q: "Traduce: 'Gato'", c: "Cat", o: ["Dog", "Cat", "Bird"] },
+                { q: "Yo ____ estudiante", c: "am", o: ["is", "am", "are"] }
+            ],
+            2: [
+                { q: "I ____ to the gym everyday", c: "go", o: ["go", "goes", "gone"] },
+                { q: "¿Cómo se dice 'Fuerte'?", c: "Strong", o: ["Weak", "Strong", "Big"] }
+            ]
+        };
+
+        function login() {
+            const e = document.getElementById('email').value;
+            const p = document.getElementById('pass').value;
+            if(e === "estudiante@estudiante.edu.do" && p === "12345") {
+                currentUser = e.split('@')[0];
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                document.getElementById('welcome-msg').innerText = "Bienvenido, " + currentUser;
+                renderLevels();
+            } else { alert("Error: Verifica tus datos"); }
+        }
+
+        function renderLevels() {
+            const grid = document.getElementById('level-grid');
+            grid.innerHTML = "";
+            for(let i=1; i<=5; i++) {
+                const div = document.createElement('div');
+                div.className = `nivel-box ${i <= unlockedLevel ? 'unlocked' : 'locked'}`;
+                let mic = (i >= 3) ? " 🎤" : "";
+                div.innerHTML = `LEVEL ${i} ${i <= unlockedLevel ? '🔓' : '🔒'}${mic}`;
+                if(i <= unlockedLevel) div.onclick = () => startLevel(i);
+                grid.appendChild(div);
+            }
+        }
+
+        function startLevel(n) {
+            currentIdx = 0; xp = 0;
+            updateXP();
+            document.getElementById('exercise-zone').classList.remove('hidden');
+            loadQuestion(n);
+        }
+
+        function loadQuestion(n) {
+            const q = data[n][currentIdx];
+            document.getElementById('instruction').innerText = q.q;
+            document.getElementById('drop-target').innerText = "Arrastra la respuesta aquí";
+            const box = document.getElementById('options-box');
+            box.innerHTML = "";
+            q.o.forEach(opt => {
+                const item = document.createElement('div');
+                item.className = "drag-item";
+                item.innerText = opt;
+                item.draggable = true;
+                item.ondragstart = (e) => e.dataTransfer.setData("text", opt);
+                box.appendChild(item);
+            });
+        }
+
+        function allowDrop(e) { e.preventDefault(); }
+        function drop(e) {
+            e.preventDefault();
+            const answer = e.dataTransfer.getData("text");
+            const level = unlockedLevel;
+            const correct = data[level][currentIdx].c;
+
+            if(answer === correct) {
+                document.getElementById('drop-target').innerText = answer;
+                currentIdx++;
+                xp = (currentIdx / data[level].length) * 100;
+                updateXP();
+                if(currentIdx < data[level].length) {
+                    setTimeout(() => loadQuestion(level), 1000);
+                } else {
+                    alert("¡Pared Derribada! Nivel superado.");
+                    if(level === unlockedLevel) unlockedLevel++;
+                    document.getElementById('exercise-zone').classList.add('hidden');
+                    renderLevels();
+                }
+            } else { alert("Respuesta incorrecta, inténtalo de nuevo."); }
+        }
+
+        function updateXP() {
+            document.getElementById('xp-fill').style.width = xp + "%";
+            document.getElementById('xp-text').innerText = Math.round(xp);
+        }
+    </script>
+</body>
+</html>
